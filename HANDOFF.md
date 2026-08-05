@@ -207,10 +207,15 @@ if prev is not _MISSING:
 (`AddonPreferences` + klasör ekle/çıkar), 3 yerleşik örnek, README, `.gitignore`,
 ilk commit.
 
-**Kalan:** 9. madde — Blender'da fiilen etkinleştirip panelin göründüğünü doğrulamak
-(Script Directory ekle → Blender'ı yeniden başlat → `Add-ons` içinden etkinleştir).
-Script dizinleri açılışta tarandığı için bu adım Blender yeniden başlatmadan
-tamamlanamaz.
+9. madde de doğrulandı — canlı Blender 5.2.0 LTS'te (MCP), `sys.path`'e `addons`
+eklenip elle `register()` çağrılarak. Ölçülen: 3 snippet, 0 hata, iki kategori
+paneli, `Scene.param_runner` prop grubu kuruldu, `scene.report` operatörü
+`FINISHED` döndü ve sahneyi değiştirmedi, geçersiz id düzgün `ERROR` verdi.
+Panel N-kenar çubuğunda `Param` sekmesinde göründü.
+
+**Kalan tek şey — KALICI KURULUM:** yukarıdaki kayıt geçiciydi, Blender kapanınca
+gider. §3'teki Script Directory adımı henüz yapılmadı; bu bir kullanıcı tercihi
+değişikliği olduğu için kullanıcının onayına bırakıldı.
 
 ### Sonradan eklenen tasarım kararı
 

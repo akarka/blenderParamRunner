@@ -18,9 +18,9 @@ düzenleme ve git takibi yerinde sürer.
 
 1. `Edit > Preferences > File Paths > Script Directories > +`
 2. Bu reponun kökünü seç: `F:\PROGRAMCILIK\blenderParamRunner`
-3. Blender'ı yeniden başlat (script dizinleri açılışta taranır).
-4. `Preferences > Add-ons` → **Param Runner** → etkinleştir.
-5. 3D görünümde `N` → **Param** sekmesi.
+3. `Preferences > Add-ons` → **Param Runner** → etkinleştir.
+   Listede çıkmazsa Blender'ı yeniden başlat (script dizinleri açılışta taranır).
+4. 3D görünümde `N` → **Param** sekmesi.
 
 Geri almak: aynı listeden `−` ile dizini çıkar.
 
