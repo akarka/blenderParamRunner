@@ -127,7 +127,26 @@ def main():
     ok &= check("her bozuk dosya raporlandı", len(pr.registry.ERRORS) >= 6, True)
     ok &= check("_ ile başlayan atlandı", "x.skip" in pr.registry.INDEX, False)
 
-    print("\n[5] kayıt/silme dengesi")
+    print("\n[5] confirm alanı — yıkıcı snippet onayı")
+    from param_runner import schema
+    cases = [
+        ("yok", {"id": "c.a", "code": "x=1"}, None),
+        ("True -> varsayılan metin", {"id": "c.b", "label": "Sil", "code": "x=1", "confirm": True},
+         schema.DEFAULT_CONFIRM % "Sil"),
+        ("metin", {"id": "c.c", "code": "x=1", "confirm": "Emin misin?"}, "Emin misin?"),
+        ("False -> sormaz", {"id": "c.d", "code": "x=1", "confirm": False}, None),
+        ("boş metin -> varsayılan", {"id": "c.e", "label": "Z", "code": "x=1", "confirm": "  "},
+         schema.DEFAULT_CONFIRM % "Z"),
+    ]
+    for label, raw, want in cases:
+        snip, errs = schema.validate(raw)
+        ok &= check("confirm %s" % label, (snip.confirm if snip else "SNIPPET YOK"), want)
+        ok &= check("confirm %s (hatasız)" % label, errs, [])
+
+    snip, errs = schema.validate({"id": "c.f", "code": "x=1", "confirm": 42})
+    ok &= check("confirm geçersiz tip raporlandı", len(errs), 1)
+
+    print("\n[6] kayıt/silme dengesi")
     pr.registry.build_props()
     pr.ui.sync_panels()
     pr.unregister()

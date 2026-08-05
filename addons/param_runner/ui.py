@@ -43,6 +43,27 @@ class PR_OT_run(bpy.types.Operator):
             return "Snippet bulunamadı"
         return "%s\n\n[%s]" % (snip.description or snip.label, snip.id)
 
+    def invoke(self, context, event):
+        """Yıkıcı snippet'ler için onay penceresi.
+
+        Onay sorumluluğu motorda: snippet başına yeniden yazılsaydı biri unuturdu
+        ve tek tıkla iş kaybı olurdu. `SNIPPET["confirm"]` boşsa doğrudan çalışır.
+
+        Yalnız KULLANICI tıklamasında devreye girer — `bpy.ops...run(...)` çağrısı
+        varsayılan olarak `EXEC_DEFAULT` ile gelir ve doğrudan `execute()`e gider,
+        yani scriptler bu pencerede kilitlenmez.
+        """
+        snip = registry.INDEX.get(self.snippet_id)
+        if snip is not None and snip.confirm:
+            return context.window_manager.invoke_confirm(
+                self, event,
+                title=snip.label,
+                message=snip.confirm,
+                confirm_text="Çalıştır",
+                icon='WARNING',
+            )
+        return self.execute(context)
+
     def execute(self, context):
         snip = registry.INDEX.get(self.snippet_id)
         if snip is None:
@@ -106,10 +127,18 @@ def _draw_errors(layout):
                 col.label(text=line)
 
 
+# N-kenar çubuğu dar. `use_property_split` etiketi sol sütuna sıkıştırdığı için
+# uzun etiketler "Önce sahneyi te…" diye kırpılıyordu. Bu eşiğin üstündeki etiketler
+# kendi satırında tam genişlikte çizilir; kısa olanlar hizalı kalmaya devam eder.
+LABEL_SPLIT_MAX = 16
+
+
 def _draw_snippet(layout, context, snip):
     box = layout.box()
 
     header = box.row(align=True)
+    if snip.confirm:
+        header.label(text="", icon='ERROR')     # onay soran = yıkıcı olabilir
     header.label(text=snip.label)
     op = header.operator(PR_OT_run.bl_idname, text="Çalıştır", icon='PLAY')
     op.snippet_id = snip.id
@@ -123,11 +152,19 @@ def _draw_snippet(layout, context, snip):
         box.label(text="ayarlar kurulamadı", icon='ERROR')
         return
 
-    col = box.column()
-    col.use_property_split = True
-    col.use_property_decorate = False
+    # Tek kapsayıcı: alt yerleşimler sırayla üretilmeli, yoksa uzun/kısa etiketler
+    # panelde snippet'te yazıldıkları sıradan farklı görünür.
+    container = box.column()
     for p in snip.params:
-        col.prop(grp, p.id)
+        if len(p.label) > LABEL_SPLIT_MAX:
+            sub = container.column(align=True)
+            sub.label(text=p.label)
+            sub.prop(grp, p.id, text="")
+        else:
+            sub = container.column()
+            sub.use_property_split = True
+            sub.use_property_decorate = False
+            sub.prop(grp, p.id)
 
 
 # ---- sabit panel ---------------------------------------------------------

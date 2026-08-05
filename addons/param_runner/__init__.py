@@ -28,14 +28,21 @@ from . import registry
 from . import prefs
 from . import ui
 
-# Blender alt modülleri KENDİLİĞİNDEN yeniden yüklemez: "Reload Scripts" yalnız
-# paketin __init__'ini yeniden çalıştırır, `from . import x` ise sys.modules'teki
-# ESKİ modül nesnesini geri verir — düzenlemeler Blender yeniden başlatılana kadar
-# görünmez. Bağımlılık sırasıyla açıkça reload ediyoruz (reload aynı modül
-# nesnesini yerinde tazeler, yukarıdaki adlar geçerli kalır).
-for _mod in (schema, registry, prefs, ui):
-    importlib.reload(_mod)
-del _mod
+def _reload_submodules():
+    """Alt modülleri bağımlılık sırasıyla tazeler.
+
+    Blender alt modülleri KENDİLİĞİNDEN yeniden yüklemez; `from . import x`
+    sys.modules'teki ESKİ nesneyi verir. Bu döngü modül düzeyinde durursa yetmiyor:
+    `addon_utils` paketi yalnız `__init__.py`'nin mtime'ı DEĞİŞTİYSE reload eder,
+    yani sadece `schema.py`/`ui.py` düzenlendiğinde Eklentiler'den kapat-aç yapmak
+    hiçbir şeyi tazelemez (ölçüldü — eski sınıflar bellekte kalıyor).
+
+    Bu yüzden reload `register()` içinde: kapat-aç artık gerçek bir reload.
+    `importlib.reload` modül nesnesini YERİNDE tazeler, yukarıdaki adlar geçerli
+    kalır. Sıra önemli — registry schema'ya, ui registry'ye bakıyor.
+    """
+    for mod in (schema, registry, prefs, ui):
+        importlib.reload(mod)
 
 
 def refresh(context=None):
@@ -54,6 +61,7 @@ def refresh(context=None):
 
 
 def register():
+    _reload_submodules()
     prefs.register()
     ui.register()
     refresh()

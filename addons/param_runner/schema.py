@@ -11,6 +11,7 @@ Bir snippet dosyası şunu tanımlar:
         "category": "Mesh",
         "order":  10,
         "description": "Aktif objeyi X/Y ızgarasında çoğaltır.",
+        "confirm": "Sahnedeki her şey silinecek. Devam?",   # opsiyonel; True de olur
         "params": [
             {"id": "count_x", "type": "int",  "label": "X adet", "default": 3, "min": 1, "max": 256},
             {"id": "gap",     "type": "float","label": "Boşluk",  "default": 0.1, "unit": "LENGTH"},
@@ -49,6 +50,9 @@ RESERVED_PARAM_IDS = frozenset({"name", "rna_type", "bl_rna", "id_data", "items"
 DEFAULT_CATEGORY = "Genel"
 DEFAULT_ORDER = 100
 
+# `"confirm": True` yazıldığında kullanılan metin. Snippet kendi metnini verebilir.
+DEFAULT_CONFIRM = "'%s' çalıştırılacak. Devam edilsin mi?"
+
 
 def slug(snippet_id):
     """`id` -> Python/bpy property adı. Deterministik; indeksin ikinci yüzü."""
@@ -73,7 +77,7 @@ class Snippet(object):
     """Doğrulanmış tek bir snippet. `origin` = geldiği dosya (hata mesajları için)."""
 
     __slots__ = ("id", "slug", "label", "category", "order", "description",
-                 "params", "func", "code", "origin", "pack")
+                 "params", "func", "code", "origin", "pack", "confirm")
 
     def __init__(self, **kw):
         for k in self.__slots__:
@@ -180,6 +184,22 @@ def _validate_enum_items(items, where):
     return (out or None), errs
 
 
+def _validate_confirm(raw, label, where):
+    """`confirm` -> gösterilecek onay metni, ya da None (onay sorulmaz).
+
+    Yıkıcı bir aracın onay sorması SNIPPET'in değil MOTORUN işi: her snippet aynı
+    kalıbı yeniden yazarsa biri mutlaka unutur ve tek tıkla iş kaybı olur.
+    """
+    if raw is None or raw is False:
+        return None, []
+    if raw is True:
+        return DEFAULT_CONFIRM % label, []
+    if isinstance(raw, str):
+        text = raw.strip()
+        return (text or DEFAULT_CONFIRM % label), []
+    return None, ["%s: 'confirm' metin ya da True olmalı, %s geldi" % (where, type(raw).__name__)]
+
+
 def validate(raw, origin="<bellek>", func=None, pack=""):
     """Ham SNIPPET sözlüğü -> (Snippet | None, [hata metni, ...])."""
     if not isinstance(raw, dict):
@@ -223,15 +243,19 @@ def validate(raw, origin="<bellek>", func=None, pack=""):
         errs.append("%s [%s]: 'order' tamsayı olmalı, %r geldi" % (origin, sid, order))
         order = DEFAULT_ORDER
 
+    label = raw.get("label") or sid
+    confirm, e = _validate_confirm(raw.get("confirm"), label, "%s [%s]" % (origin, sid))
+    errs += e
+
     snip = Snippet(
         id=sid, slug=slug(sid),
-        label=raw.get("label") or sid,
+        label=label,
         category=str(raw.get("category") or DEFAULT_CATEGORY),
         order=order,
         description=raw.get("description", ""),
         params=params, func=func,
         code=code if isinstance(code, str) else None,
-        origin=origin, pack=pack,
+        origin=origin, pack=pack, confirm=confirm,
     )
     # Gövdesi olmayan snippet kayda değmez; hatası zaten raporlandı.
     if func is None and not snip.code:
