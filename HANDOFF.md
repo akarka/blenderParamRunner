@@ -228,6 +228,10 @@ Tek istisna: enum'da `default` hiç yazılmamışsa ilk item alınır.
 
 ## 8. Sonraki adım (bu repo bittikten sonra, ORADA yapılacak)
 
+> Devir dosyası yazıldı: **`F:\PROGRAMCILIK\blenderClaude\HANDOFF_param_runner_snippets.md`**
+> — snippet sözleşmesinin tamamını, doğrulanmış/doğrulanmamış olguları ve
+> `import_layout`'taki `clear=True` yıkıcılık uyarısını taşıyor. Oradan devam edilecek.
+
 `blenderClaude` reposunda `blender_snippets/` paketi:
 `_pack.py` + `flatten`, `import_layout`, `serve/stop_serve`, `rebuild`, `summary`,
 `cut_optimizer.run` için genelleştirilmiş snippet'ler. İmzalar zaten okundu:
